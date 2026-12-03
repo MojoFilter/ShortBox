@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:ShortBoxMobile"
              x:Class="ShortBoxMobile.LoadStateView"
              IsVisible="False"
              HorizontalOptions="Center"
@@ -16,6 +17,9 @@
                                Color="Bisque"
                                HeightRequest="40"
                                WidthRequest="40" />
+            <local:ComicLoadingView x:Name="comic"
+                                    IsVisible="False"
+                                    HorizontalOptions="Center" />
             <Label x:Name="loadingLabel"
                    TextColor="Bisque"
                    HorizontalTextAlignment="Center" />

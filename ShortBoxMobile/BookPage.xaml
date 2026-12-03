@@ -35,7 +35,8 @@
                 </DataTemplate>
             </CarouselView.ItemTemplate>
         </CarouselView>
-        <local:LoadStateView IsLoading="{Binding IsLoading}"
+        <local:LoadStateView Indicator="Comic"
+                             IsLoading="{Binding IsLoading}"
                              LoadingText="{Binding LoadingText}"
                              ErrorText="{Binding ErrorText}"
                              CanRetry="{Binding CanRetry}"
