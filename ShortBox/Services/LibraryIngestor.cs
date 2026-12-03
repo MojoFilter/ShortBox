@@ -32,13 +32,20 @@ internal class LibraryIngestor(
             .OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        // First spelling wins: a new "Jeff the Land Shark" joins the library's "Jeff The Land Shark".
+        var knownSeries = new Dictionary<string, string>();
+        foreach (var name in await _catalog.GetSeriesNamesAsync(ct).ConfigureAwait(false))
+        {
+            knownSeries.TryAdd(ComicNames.SeriesKey(name), name);
+        }
+
         var added = new List<Book>();
         var failed = new List<string>();
         foreach (var file in pending.Take(MaxFilesPerRun))
         {
             try
             {
-                added.AddRange(await this.IngestFileAsync(file, ct).ConfigureAwait(false));
+                added.AddRange(await this.IngestFileAsync(file, knownSeries, ct).ConfigureAwait(false));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -58,7 +65,7 @@ internal class LibraryIngestor(
             linked);
     }
 
-    private async Task<IReadOnlyList<Book>> IngestFileAsync(ArchiveFile file, CancellationToken ct)
+    private async Task<IReadOnlyList<Book>> IngestFileAsync(ArchiveFile file, Dictionary<string, string> knownSeries, CancellationToken ct)
     {
         var workDir = Path.Combine(Path.GetTempPath(), "shortbox-ingest", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(workDir);
@@ -70,6 +77,7 @@ internal class LibraryIngestor(
             IArchiveReader reader = IsRar(file.Name) ? _rarReader : _zipReader;
             var book = await _bookFactory.CreateFromInfoAsync(localPath, reader, ct).ConfigureAwait(false);
             book.FileName = file.Name;
+            book.Series = ComicNames.UseKnownSpelling(book.Series ?? string.Empty, knownSeries);
             book.PageCount ??= await reader.GetPageCountAsync(localPath).ConfigureAwait(false);
 
             await this.UploadCoverAsync(file.Name, localPath, reader, ct).ConfigureAwait(false);

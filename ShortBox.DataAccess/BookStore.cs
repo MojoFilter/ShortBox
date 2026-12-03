@@ -184,10 +184,10 @@ internal class BookStore(
         var books = await context.Books
             .Where(b => string.Equals(b.Series, seriesName))
             .WhereUnread(unread)
-            .OrderBy(b => b.Number)
             .ToListAsync(ct)
             .ConfigureAwait(false);
-        return books.AsEnumerable();
+        // Numbers are strings ("1", "10", "2"), so order them by value here rather than in SQL.
+        return ComicNames.InIssueOrder(books).ToList();
     }
 
 

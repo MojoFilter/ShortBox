@@ -11,6 +11,17 @@ internal class BookCatalog(IDbContextFactory<ShortBoxContext> contextFactory) : 
         return new HashSet<string>(names, StringComparer.Ordinal);
     }
 
+    public async Task<IReadOnlyList<string>> GetSeriesNamesAsync(CancellationToken ct)
+    {
+        using var context = await _contextFactory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        return await context.Books
+            .Where(b => b.Series != null && b.Series != string.Empty)
+            .Select(b => b.Series!)
+            .Distinct()
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+    }
+
     public async Task<IReadOnlyList<Book>> AddBooksAsync(IEnumerable<Book> books, CancellationToken ct)
     {
         using var context = await _contextFactory.CreateDbContextAsync(ct).ConfigureAwait(false);
