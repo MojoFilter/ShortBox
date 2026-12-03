@@ -59,6 +59,12 @@ internal class FakeBookCatalog(params string[] known) : IBookCatalog
 {
     public List<Book> Added { get; } = [];
 
+    /// <summary>Series already in the library.</summary>
+    public List<string> Series { get; } = [];
+
+    public Task<IReadOnlyList<string>> GetSeriesNamesAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<string>>(Series.ToList());
+
     public Task<IReadOnlySet<string>> GetFileNamesAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlySet<string>>(new HashSet<string>(known));
 

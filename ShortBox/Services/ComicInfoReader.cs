@@ -1,5 +1,4 @@
-﻿using System.Text.RegularExpressions;
-using System.Xml.Linq;
+﻿using System.Xml.Linq;
 
 namespace ShortBox.Services;
 
@@ -21,15 +20,8 @@ internal class ComicInfoReader : IComicInfoReader
             (int?)info.ValueOfDescendant("PageCount"));
     }
 
-    private static string SanitizeSeries(string series)
-    {
-        if (Regex.Match(series, @"(?<title>) \(.+\)") is var match
-            && match.Success)
-        {
-            return match.Groups["title"].Value;
-        }
-        return series;
-    }
+    // The old "(?<title>) \(.+\)" pattern had an empty title group, so "Foo (2026)" came back as "".
+    private static string SanitizeSeries(string series) => ComicNames.NormalizeSeries(series);
 }
 
 internal static class FolderBookStoreExtensions

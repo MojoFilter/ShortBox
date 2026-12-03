@@ -37,8 +37,51 @@ public class LibraryIngestorTests
 
         var book = env.Catalog.Added.Single();
         Assert.AreEqual("Daredevil & Echo", book.Series);
-        Assert.AreEqual("001", book.Number);
+        Assert.AreEqual("1", book.Number);
     }
+
+    [TestMethod]
+    public async Task RestoresTheSubtitleWhenComicInfoOnlyHasTheParentSeries()
+    {
+        var env = new Env();
+        env.Archives.Files["Wolverine - Paradise 002 (2026) (Digital).cbz"] = Cbz(series: "Wolverine", number: "2", pages: 2);
+
+        await env.Ingestor.IngestAsync(default);
+
+        var book = env.Catalog.Added.Single();
+        Assert.AreEqual("Wolverine: Paradise", book.Series);
+        Assert.AreEqual("2", book.Number);
+    }
+
+    [TestMethod]
+    public async Task StoresOneSpellingAndUnpaddedNumbers()
+    {
+        var env = new Env();
+        env.Catalog.Series.Add("Wade Wilson: Deadpool");
+        env.Archives.Files["Wade Wilson - Deadpool 006 (2026) (Digital).cbz"] = Cbz(series: null, number: null, pages: 2);
+        env.Archives.Files["Wade Wilson - Deadpool 007 (2026) (Digital).cbz"] = Cbz(series: "Wade Wilson: Deadpool", number: "7", pages: 2);
+        env.Archives.Files["Gold '76 001 (2026) (Digital).cbz"] = Cbz(series: "Gold '76 (2026)", number: "01", pages: 2);
+        env.Archives.Files["Gold '76 002 (2026) (Digital).cbz"] = Cbz(series: "GOLD '76", number: "002", pages: 2);
+
+        await env.Ingestor.IngestAsync(default);
+
+        var books = env.Catalog.Added.OrderBy(b => b.FileName).ToList();
+        CollectionAssert.AreEqual(
+            new[] { "Gold '76", "Gold '76", "Wade Wilson: Deadpool", "Wade Wilson: Deadpool" },
+            books.Select(b => b.Series).ToArray());
+        CollectionAssert.AreEqual(new[] { "1", "2", "6", "7" }, books.Select(b => b.Number).ToArray());
+    }
+
+    [DataTestMethod]
+    [DataRow("Wolverine", "Wolverine - Paradise", "Wolverine: Paradise")]
+    [DataRow("Jeff The Land Shark", "Jeff the Land Shark - Superstar", "Jeff The Land Shark: Superstar")]
+    [DataRow("Wolverine: Paradise", "Wolverine - Paradise", "Wolverine: Paradise")]
+    [DataRow("Godzilla: Infinity Roar", "Godzilla - Infinity Roar", "Godzilla: Infinity Roar")]
+    [DataRow("Wolverine", "Wolverine", "Wolverine")]
+    [DataRow("Wolverine", "Wolverines", "Wolverine")]
+    [DataRow("Wolverine", "Punisher Vs. Spider-Man", "Wolverine")]
+    public void ReconcilesComicInfoSeriesWithTheFileName(string comicInfo, string fileName, string expected) =>
+        Assert.AreEqual(expected, BookFactory.ReconcileSeries(comicInfo, fileName));
 
     [TestMethod]
     public async Task SkipsKnownFilesAndNonArchives()
