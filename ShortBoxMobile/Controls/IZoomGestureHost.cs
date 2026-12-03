@@ -18,6 +18,28 @@ public sealed class ZoomNavigationEventArgs(ZoomNavigation direction) : EventArg
     public ZoomNavigation Direction { get; } = direction;
 }
 
+/// <summary>Where a horizontal drag across a page that is not zoomed has got to.</summary>
+public enum ZoomDragPhase
+{
+    Started,
+    Moved,
+    /// <summary>The finger lifted. <see cref="ZoomDragEventArgs.VelocityX"/> is how fast it was going.</summary>
+    Completed,
+    /// <summary>The drag was taken away (a second finger came down). Put things back as they were.</summary>
+    Cancelled,
+}
+
+public sealed class ZoomDragEventArgs(ZoomDragPhase phase, double travelX, double velocityX) : EventArgs
+{
+    public ZoomDragPhase Phase { get; } = phase;
+
+    /// <summary>How far the finger has gone sideways since it went down, in device-independent units (positive is to the right).</summary>
+    public double TravelX { get; } = travelX;
+
+    /// <summary>The sideways speed at release in units per second (negative to the left), when <see cref="Phase"/> is <see cref="ZoomDragPhase.Completed"/>.</summary>
+    public double VelocityX { get; } = velocityX;
+}
+
 /// <summary>
 /// What a platform gesture source can ask of the <see cref="ZoomPanView"/> it is attached to. The sources only translate
 /// native touch, pointer and key input into these calls; the zoom rules live in <c>ShortBox.Azure.Zoom</c> and the control.
@@ -25,6 +47,15 @@ public sealed class ZoomNavigationEventArgs(ZoomNavigation direction) : EventArg
 /// </summary>
 internal interface IZoomGestureHost
 {
+    /// <summary>
+    /// A finger moved by (<paramref name="dx"/>, <paramref name="dy"/>) since the last call, whatever it is doing. The host
+    /// works out whether this is a horizontal drag, and only raises it when drag navigation is on and the page is not zoomed.
+    /// </summary>
+    void Drag(double dx, double dy);
+
+    /// <summary>The finger lifted (<paramref name="cancelled"/> false) or the touch was taken away, e.g. by a second finger.</summary>
+    void DragEnded(bool cancelled);
+
     bool IsZoomed { get; }
 
     bool IsKeyboardEnabled { get; }

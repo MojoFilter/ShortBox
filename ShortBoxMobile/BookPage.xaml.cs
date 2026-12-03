@@ -13,6 +13,9 @@ public partial class BookPage : ContentPage
 	public BookPage(BookPageViewModel vm)
 	{
 		InitializeComponent();
+
+		// The page turn style is read when the reader opens: only the pager it needs goes on screen, so the other never loads pages.
+		this.inputView.Children.Remove(vm.UsesFlip ? this.pager : this.flipPager);
 		this.BindingContext = vm;
 		vm.PropertyChanged += this.OnViewModelPropertyChanged;
 	}
@@ -52,6 +55,20 @@ public partial class BookPage : ContentPage
 		}
 	}
 
+	/// <summary>The flip pager was dragged to a page. The same rules as the carousel's: one page from where the view model is, or put it back.</summary>
+	private void OnFlipPositionChanged(object sender, int position)
+	{
+		if (this.ViewModel is not { } vm)
+		{
+			return;
+		}
+
+		if (!vm.TryAcceptPagerPosition(position))
+		{
+			this.CheckPagerSoon();
+		}
+	}
+
 	/// <summary>If the pager is still not on the view model's page after it has stopped moving, put it there without animation.</summary>
 	private void CheckPagerSoon()
 	{
@@ -67,7 +84,23 @@ public partial class BookPage : ContentPage
 
 	private void MovePagerToViewModel(bool animate)
 	{
-		if (this.ViewModel is not { Pages.Count: > 0 } vm || this.pager.Position == vm.PageNumber)
+		if (this.ViewModel is not { Pages.Count: > 0 } vm)
+		{
+			return;
+		}
+
+		if (vm.UsesFlip)
+		{
+			if (this.flipPager.Position != vm.PageNumber)
+			{
+				_pagerCheck++;
+				this.flipPager.GoTo(vm.PageNumber, animate);
+			}
+
+			return;
+		}
+
+		if (this.pager.Position == vm.PageNumber)
 		{
 			return;
 		}
@@ -174,8 +207,11 @@ public sealed partial class BookPageViewModel(IShortBoxReaderClientFactory clien
 	[ObservableProperty]
 	private bool _canRetry;
 
-	/// <summary>Whether the pager slides when a tap, button or key turns the page. Read when the reader opens.</summary>
-	public bool AnimatePageTurns => settings.AnimatePageTurns;
+	/// <summary>Whether the page turns with the flip pager, not the sliding carousel. Read when the reader opens.</summary>
+	public bool UsesFlip => settings.PageTurn == PageTurnStyle.Flip;
+
+	/// <summary>Whether the carousel slides when a tap, button or key turns the page, rather than jumping. Read when the reader opens.</summary>
+	public bool AnimatePageTurns => settings.PageTurn != PageTurnStyle.Instant;
 
 	/// <summary>The server's page count once the book is prepared, otherwise the stored one. The stored one can be off by one.</summary>
 	private int PageCount => _preparedPageCount ?? this.Book?.PageCount ?? 0;
