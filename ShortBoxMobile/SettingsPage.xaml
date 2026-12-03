@@ -7,16 +7,21 @@
              Title="Settings">
     <VerticalStackLayout Padding="20" Spacing="16">
         <Label Text="Reader" FontSize="18" FontAttributes="Bold" />
-        <Grid ColumnDefinitions="*,Auto">
-            <VerticalStackLayout Grid.Column="0" Spacing="2">
-                <Label Text="Animate page turns" FontSize="16" />
-                <Label Text="Slide between pages when you tap, press a button or use a key. Swiping always follows your finger."
-                       FontSize="12"
-                       Opacity="0.7" />
-            </VerticalStackLayout>
-            <Switch Grid.Column="1"
-                    IsToggled="{Binding AnimatePageTurns}"
-                    VerticalOptions="Center" />
-        </Grid>
+        <VerticalStackLayout Spacing="6">
+            <Label Text="Page turn" FontSize="16" />
+            <Label Text="Slide glides between pages. Flip swings the page over like a book. Instant jumps straight to the next page when you tap, press a button or use a key. Swiping always follows your finger, and a zoomed page only pans."
+                   FontSize="12"
+                   Opacity="0.7" />
+            <Picker Title="Page turn"
+                    SelectedIndex="{Binding PageTurnIndex}">
+                <Picker.ItemsSource>
+                    <x:Array Type="{x:Type x:String}">
+                        <x:String>Slide</x:String>
+                        <x:String>Flip</x:String>
+                        <x:String>Instant</x:String>
+                    </x:Array>
+                </Picker.ItemsSource>
+            </Picker>
+        </VerticalStackLayout>
     </VerticalStackLayout>
 </ContentPage>

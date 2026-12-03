@@ -10,6 +10,7 @@
                            IsKeyboardEnabled="{Binding IsCurrent}"
                            IsSwipeNavigationEnabled="False"
                            Tapped="OnZoomTapped"
+                           Dragged="OnZoomDragged"
                            NavigationRequested="OnZoomNavigationRequested">
             <Image Source="{Binding Source}"
                    Aspect="AspectFit" />

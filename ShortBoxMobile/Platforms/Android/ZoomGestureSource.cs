@@ -30,6 +30,7 @@ internal sealed class ZoomGestureSource : IZoomGestureSource
     private readonly GestureDetector _gestureDetector;
     private readonly float _density;
     private Point _lastFocus;
+    private Point _lastRaw;
     private bool _disallowing;
 
     public ZoomGestureSource(IZoomGestureHost host, AView view)
@@ -67,16 +68,31 @@ internal sealed class ZoomGestureSource : IZoomGestureSource
         {
             case MotionEventActions.Down:
                 _disallowing = false;
+                _lastRaw = new Point(motion.RawX, motion.RawY);
                 _host.GestureStarted();
                 this.Disallow(_host.IsZoomed);
                 break;
+            case MotionEventActions.Move when motion.PointerCount == 1:
+                // A page being dragged turns under the finger, which bends its local coordinates (the farther it turns, the
+                // farther a finger seems to have moved), so the drag is measured on the screen, which does not turn.
+                var raw = new Point(motion.RawX, motion.RawY);
+                _host.Drag((raw.X - _lastRaw.X) / _density, (raw.Y - _lastRaw.Y) / _density);
+                _lastRaw = raw;
+                break;
             case MotionEventActions.PointerDown:
                 this.Disallow(true);
+                // A second finger is a pinch, not a page turn.
+                _host.DragEnded(cancelled: true);
                 break;
         }
 
         _scaleDetector.OnTouchEvent(motion);
         _gestureDetector.OnTouchEvent(motion);
+        if (motion.ActionMasked is MotionEventActions.Up or MotionEventActions.Cancel)
+        {
+            _host.DragEnded(cancelled: motion.ActionMasked == MotionEventActions.Cancel);
+        }
+
         e.Handled = true;
     }
 

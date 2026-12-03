@@ -20,6 +20,16 @@ public partial class ReaderPageView : ContentView
     /// <summary>A navigation key (Windows) asked to move to the previous or next page. Swipes are the pager's.</summary>
     public event EventHandler<ZoomNavigationEventArgs> NavigationRequested;
 
+    /// <summary>A horizontal drag across the page, for a pager that follows the finger. Only raised once <see cref="IsDragNavigationEnabled"/> is on.</summary>
+    public event EventHandler<ZoomDragEventArgs> Dragged;
+
+    /// <summary>Whether a drag across this page (not zoomed) is raised as <see cref="Dragged"/>. A zoomed page only pans.</summary>
+    public bool IsDragNavigationEnabled
+    {
+        get => this.zoomView.IsDragNavigationEnabled;
+        set => this.zoomView.IsDragNavigationEnabled = value;
+    }
+
     protected override void OnBindingContextChanged()
     {
         base.OnBindingContextChanged();
@@ -46,6 +56,8 @@ public partial class ReaderPageView : ContentView
     }
 
     private void OnZoomTapped(object sender, ZoomTappedEventArgs e) => this.Tapped?.Invoke(this, e);
+
+    private void OnZoomDragged(object sender, ZoomDragEventArgs e) => this.Dragged?.Invoke(this, e);
 
     private void OnZoomNavigationRequested(object sender, ZoomNavigationEventArgs e) => this.NavigationRequested?.Invoke(this, e);
 }

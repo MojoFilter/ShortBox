@@ -31,6 +31,8 @@ internal sealed class ZoomGestureSource : IZoomGestureSource
     private uint? _pointerId;
     private WinPoint _start;
     private WinPoint _last;
+    private WinPoint _screenStart;
+    private WinPoint _screenLast;
     private DateTime _pressedAt;
     private bool _moved;
 
@@ -116,6 +118,7 @@ internal sealed class ZoomGestureSource : IZoomGestureSource
 
         _pointerId = point.PointerId;
         _start = _last = point.Position;
+        _screenStart = _screenLast = e.GetCurrentPoint(null).Position;
         _pressedAt = DateTime.UtcNow;
         _moved = false;
         _host.GestureStarted();
@@ -131,17 +134,27 @@ internal sealed class ZoomGestureSource : IZoomGestureSource
         }
 
         var position = e.GetCurrentPoint(_element).Position;
+        var firstMove = false;
         if (!_moved && Distance(position, _start) > TapSlop)
         {
             _moved = true;
+            firstMove = true;
         }
 
         if (_moved)
         {
             _host.Pan(position.X - _last.X, position.Y - _last.Y);
+
+            // The first drag move carries everything since the press, so a page being dragged does not jump by the tap slop.
+            // A page being dragged turns under the pointer, which bends its local coordinates, so the drag is measured in
+            // the window, which does not turn.
+            var screen = e.GetCurrentPoint(null).Position;
+            var from = firstMove ? _screenStart : _screenLast;
+            _host.Drag(screen.X - from.X, screen.Y - from.Y);
         }
 
         _last = position;
+        _screenLast = e.GetCurrentPoint(null).Position;
         e.Handled = true;
     }
 
@@ -155,6 +168,7 @@ internal sealed class ZoomGestureSource : IZoomGestureSource
         var position = e.GetCurrentPoint(_element).Position;
         _pointerId = null;
         _element.ReleasePointerCapture(e.Pointer);
+        _host.DragEnded(cancelled: false);
 
         if (!_moved)
         {
@@ -181,6 +195,7 @@ internal sealed class ZoomGestureSource : IZoomGestureSource
         if (_pointerId == e.Pointer.PointerId)
         {
             _pointerId = null;
+            _host.DragEnded(cancelled: true);
         }
     }
 

@@ -25,6 +25,7 @@ public partial class ZoomPanView : ContentView, IZoomGestureHost
     private ZoomState _state = ZoomState.Fit;
     private TapDetector _taps;
     private IZoomGestureSource _gestures;
+    private readonly DragTracker _drag = new();
 
     public ZoomPanView()
     {
@@ -51,6 +52,8 @@ public partial class ZoomPanView : ContentView, IZoomGestureHost
 
     public static readonly BindableProperty IsKeyboardEnabledProperty = Create(nameof(IsKeyboardEnabled), true);
 
+    public static readonly BindableProperty IsDragNavigationEnabledProperty = Create(nameof(IsDragNavigationEnabled), false);
+
     private static readonly BindablePropertyKey IsZoomedPropertyKey =
         BindableProperty.CreateReadOnly(nameof(IsZoomed), typeof(bool), typeof(ZoomPanView), false);
 
@@ -66,6 +69,12 @@ public partial class ZoomPanView : ContentView, IZoomGestureHost
 
     /// <summary>A swipe (when not zoomed) or navigation key asked to move to the previous or next page.</summary>
     public event EventHandler<ZoomNavigationEventArgs> NavigationRequested;
+
+    /// <summary>
+    /// A horizontal drag across the page, while <see cref="IsDragNavigationEnabled"/> and the page is not zoomed: its start, each
+    /// move, and the finger lifting (with its speed) or the drag being taken away. For a pager that follows the finger itself.
+    /// </summary>
+    public event EventHandler<ZoomDragEventArgs> Dragged;
 
     /// <summary>The largest scale, as a multiple of the fitted size. Programmatic zooms are limited to it too.</summary>
     public double MaxScale
@@ -117,6 +126,16 @@ public partial class ZoomPanView : ContentView, IZoomGestureHost
     {
         get => (bool)GetValue(IsKeyboardEnabledProperty);
         set => SetValue(IsKeyboardEnabledProperty, value);
+    }
+
+    /// <summary>
+    /// Whether a horizontal drag across a page that is not zoomed raises <see cref="Dragged"/> as it happens. A zoomed page only
+    /// pans, so a drag never turns the page by accident. A pager that scrolls by itself leaves this off.
+    /// </summary>
+    public bool IsDragNavigationEnabled
+    {
+        get => (bool)GetValue(IsDragNavigationEnabledProperty);
+        set => SetValue(IsDragNavigationEnabledProperty, value);
     }
 
     public bool IsZoomed => (bool)GetValue(IsZoomedProperty);
@@ -283,7 +302,52 @@ public partial class ZoomPanView : ContentView, IZoomGestureHost
         };
     }
 
-    void IZoomGestureHost.GestureStarted() => this.CancelAnimation();
+    void IZoomGestureHost.GestureStarted()
+    {
+        this.CancelAnimation();
+        if (_drag.Cancel())
+        {
+            this.RaiseDragged(ZoomDragPhase.Cancelled, 0);
+        }
+
+        _drag.Begin();
+    }
+
+    void IZoomGestureHost.Drag(double dx, double dy)
+    {
+        if (!this.IsDragNavigationEnabled || this.IsZoomed)
+        {
+            return;
+        }
+
+        switch (_drag.Move(dx, dy, Environment.TickCount64))
+        {
+            case DragStep.Started:
+                this.RaiseDragged(ZoomDragPhase.Started, 0);
+                break;
+            case DragStep.Moved:
+                this.RaiseDragged(ZoomDragPhase.Moved, 0);
+                break;
+        }
+    }
+
+    void IZoomGestureHost.DragEnded(bool cancelled)
+    {
+        if (cancelled)
+        {
+            if (_drag.Cancel())
+            {
+                this.RaiseDragged(ZoomDragPhase.Cancelled, 0);
+            }
+        }
+        else if (_drag.End(Environment.TickCount64, out var velocity))
+        {
+            this.RaiseDragged(ZoomDragPhase.Completed, velocity);
+        }
+    }
+
+    private void RaiseDragged(ZoomDragPhase phase, double velocityX) =>
+        this.Dragged?.Invoke(this, new ZoomDragEventArgs(phase, _drag.TravelX, velocityX));
 
     void IZoomGestureHost.Pinch(double factor, Point previousFocus, Point focus) =>
         this.ApplyState(_geometry.Pinch(_state, factor, new ZoomPoint(previousFocus.X, previousFocus.Y), new ZoomPoint(focus.X, focus.Y)));

@@ -35,6 +35,12 @@
                 </DataTemplate>
             </CarouselView.ItemTemplate>
         </CarouselView>
+        <local:FlipPager x:Name="flipPager"
+                         Pages="{Binding Pages}"
+                         IsVisible="{Binding IsReady}"
+                         PositionChanged="OnFlipPositionChanged"
+                         PageTapped="OnPageTapped"
+                         NavigationRequested="OnNavigationRequested" />
         <local:LoadStateView Indicator="Comic"
                              IsLoading="{Binding IsLoading}"
                              LoadingText="{Binding LoadingText}"
