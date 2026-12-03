@@ -9,11 +9,8 @@
 
   <ItemGroup>
     <PackageReference Include="Aspose.Zip" Version="26.10.0" />
-    <PackageReference Include="MarvelApiClient.DependencyInjection" Version="1.1.1" />
-    <PackageReference Include="Microsoft.Extensions.Http" Version="7.0.0" Condition="'$(TargetFramework)' == 'net8.0'" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="8.0.1" Condition="'$(TargetFramework)' == 'net8.0'" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" Condition="'$(TargetFramework)' == 'net11.0'" />
-    <!-- MarvelApiClient pulls in a vulnerable RestSharp (GHSA-4rr6-2v9v-wcpc, fixed in 112.0.0). Its client is not used at runtime. -->
-    <PackageReference Include="RestSharp" Version="112.1.0" />
     <PackageReference Include="SixLabors.ImageSharp" Version="3.2.1" />
     <PackageReference Include="System.Linq.Async" Version="6.0.1" Condition="'$(TargetFramework)' == 'net8.0'" />
     <PackageReference Include="System.Reactive" Version="7.0.0" />

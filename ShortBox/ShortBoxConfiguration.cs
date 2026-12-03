@@ -17,7 +17,7 @@ public static class ShortBoxConfiguration
         services.AddTransient<ILibraryIngestor, LibraryIngestor>()
                 .AddTransient<IReleaseChecklist, ReleaseChecklist>();
 
-    public static IServiceCollection AddShortBoxServices(this IServiceCollection services) => //, IConfiguration marvelApiConfiguration) =>
+    public static IServiceCollection AddShortBoxServices(this IServiceCollection services) =>
         services.AddTransient<IComicFileNameParser, ComicFileNameParser>()
                 .AddTransient<IComicInfoReader, ComicInfoReader>()
                 .AddTransient<IRarReader, RarReader>()
@@ -30,5 +30,4 @@ public static class ShortBoxConfiguration
                 .AddTransient<ICoverBusiness, CoverBusiness>()
                 .AddKeyedTransient<IArchiveExtractor, ZipExtractor>(ServiceKeys.ZipExtractor)
                 .AddKeyedTransient<IArchiveExtractor, RarExtractor>(ServiceKeys.RarExtractor);
-                //.AddMarvelApi(marvelApiConfiguration);
 }

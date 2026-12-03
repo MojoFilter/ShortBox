@@ -17,7 +17,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ShortBox.Api\ShortBox.Api.csproj" />
     <ProjectReference Include="..\ShortBox\ShortBox.csproj" />
   </ItemGroup>
 
