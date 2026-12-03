@@ -22,14 +22,21 @@ public sealed partial class ReaderPage : ObservableObject
     private bool _failed;
     private bool _failedForGood;
 
-    public ReaderPage(IPageProvider pages, int bookId, int index)
+    public ReaderPage(IPageProvider pages, int bookId, int index, SpreadOptions? spread = null)
     {
         _pages = pages;
         _bookId = bookId;
         this.Index = index;
+        this.Spread = spread ?? SpreadOptions.Default;
     }
 
     public int Index { get; }
+
+    /// <summary>Wide-spread and zoom indicator options captured when the reader opened.</summary>
+    public SpreadOptions Spread { get; }
+
+    /// <summary>True when the reader paged backwards onto this page, so an auto-zoomed spread opens on its right half.</summary>
+    public bool EnteredFromEnd { get; set; }
 
     /// <summary>The image once loaded, otherwise null.</summary>
     [ObservableProperty]

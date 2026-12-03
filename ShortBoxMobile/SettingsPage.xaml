@@ -5,23 +5,90 @@
              x:Class="ShortBoxMobile.SettingsPage"
              x:DataType="local:ReaderSettings"
              Title="Settings">
-    <VerticalStackLayout Padding="20" Spacing="16">
-        <Label Text="Reader" FontSize="18" FontAttributes="Bold" />
-        <VerticalStackLayout Spacing="6">
-            <Label Text="Page turn" FontSize="16" />
-            <Label Text="Slide glides between pages. Flip swings the page over like a book. Instant jumps straight to the next page when you tap, press a button or use a key. Swiping always follows your finger, and a zoomed page only pans."
-                   FontSize="12"
-                   Opacity="0.7" />
-            <Picker Title="Page turn"
-                    SelectedIndex="{Binding PageTurnIndex}">
-                <Picker.ItemsSource>
-                    <x:Array Type="{x:Type x:String}">
-                        <x:String>Slide</x:String>
-                        <x:String>Flip</x:String>
-                        <x:String>Instant</x:String>
-                    </x:Array>
-                </Picker.ItemsSource>
-            </Picker>
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="20">
+            <Label Text="Reader" FontSize="18" FontAttributes="Bold" />
+            <VerticalStackLayout Spacing="6">
+                <Label Text="Page turn" FontSize="16" />
+                <Label Text="Slide glides between pages. Flip swings the page over like a book. Instant jumps straight to the next page when you tap, press a button or use a key. Swiping always follows your finger, and a zoomed page pans before turning."
+                       FontSize="12"
+                       Opacity="0.7" />
+                <Picker Title="Page turn"
+                        SelectedIndex="{Binding PageTurnIndex}">
+                    <Picker.ItemsSource>
+                        <x:Array Type="{x:Type x:String}">
+                            <x:String>Slide</x:String>
+                            <x:String>Flip</x:String>
+                            <x:String>Instant</x:String>
+                        </x:Array>
+                    </Picker.ItemsSource>
+                </Picker>
+            </VerticalStackLayout>
+
+            <BoxView HeightRequest="1" Opacity="0.15" />
+
+            <Label Text="Wide spreads &amp; zoom" FontSize="18" FontAttributes="Bold" />
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Auto-zoom wide spreads" FontSize="16" />
+                    <Label Text="Automatically zooms double-page spreads to one half at a time on narrower screens."
+                           FontSize="12"
+                           Opacity="0.7" />
+                </VerticalStackLayout>
+                <Switch Grid.Column="1"
+                        VerticalOptions="Center"
+                        IsToggled="{Binding AutoZoomWideSpreads}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Show full spread first" FontSize="16" />
+                    <Label Text="Briefly lands on the whole spread so you see the full scene, then glides into the first half."
+                           FontSize="12"
+                           Opacity="0.7" />
+                </VerticalStackLayout>
+                <Switch Grid.Column="1"
+                        VerticalOptions="Center"
+                        IsEnabled="{Binding AutoZoomWideSpreads}"
+                        IsToggled="{Binding PreviewFullSpreadFirst}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Bottom position bar" FontSize="16" />
+                    <Label Text="Shows a slim bar along the bottom edge whenever part of the page extends past the screen."
+                           FontSize="12"
+                           Opacity="0.7" />
+                </VerticalStackLayout>
+                <Switch Grid.Column="1"
+                        VerticalOptions="Center"
+                        IsToggled="{Binding ShowZoomPositionBar}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Edge arrows" FontSize="16" />
+                    <Label Text="Shows subtle arrows along the side edges whenever there is more of the page in that direction."
+                           FontSize="12"
+                           Opacity="0.7" />
+                </VerticalStackLayout>
+                <Switch Grid.Column="1"
+                        VerticalOptions="Center"
+                        IsToggled="{Binding ShowZoomEdgeHints}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Tap edges to pan spread" FontSize="16" />
+                    <Label Text="Tapping the left or right edge (or pressing Space / Page keys) glides across a zoomed page before turning to the next page."
+                           FontSize="12"
+                           Opacity="0.7" />
+                </VerticalStackLayout>
+                <Switch Grid.Column="1"
+                        VerticalOptions="Center"
+                        IsToggled="{Binding PanBeforeTurningPage}" />
+            </Grid>
         </VerticalStackLayout>
-    </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

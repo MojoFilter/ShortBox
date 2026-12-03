@@ -26,6 +26,7 @@ public partial class ZoomPanView : ContentView, IZoomGestureHost
     private TapDetector _taps;
     private IZoomGestureSource _gestures;
     private readonly DragTracker _drag = new();
+    private bool _pannedThisGesture;
 
     public ZoomPanView()
     {
@@ -71,10 +72,17 @@ public partial class ZoomPanView : ContentView, IZoomGestureHost
     public event EventHandler<ZoomNavigationEventArgs> NavigationRequested;
 
     /// <summary>
-    /// A horizontal drag across the page, while <see cref="IsDragNavigationEnabled"/> and the page is not zoomed: its start, each
-    /// move, and the finger lifting (with its speed) or the drag being taken away. For a pager that follows the finger itself.
+    /// A horizontal drag across the page, while <see cref="IsDragNavigationEnabled"/> and the page is not zoomed (or is at an
+    /// edge with no room left to pan that way): its start, each move, and the finger lifting (with its speed) or the drag being
+    /// taken away. For a pager that follows the finger itself.
     /// </summary>
     public event EventHandler<ZoomDragEventArgs> Dragged;
+
+    /// <summary>The visible portion of the content (0..1 across the image) changed.</summary>
+    public event EventHandler<ZoomRect> ViewportChanged;
+
+    /// <summary>The user started touching, dragging, or scrolling the view.</summary>
+    public event EventHandler UserInteractionStarted;
 
     /// <summary>The largest scale, as a multiple of the fitted size. Programmatic zooms are limited to it too.</summary>
     public double MaxScale
@@ -157,6 +165,29 @@ public partial class ZoomPanView : ContentView, IZoomGestureHost
     /// <summary>Back to the whole page.</summary>
     public Task<bool> Reset(bool animated = true, uint durationMs = 250) => this.MoveTo(ZoomState.Fit, animated, durationMs);
 
+    /// <summary>Zooms to either the left or right half of the image, for wide double-page spreads.</summary>
+    public Task<bool> ZoomToHalf(bool rightHalf, bool animated = true, uint durationMs = 360)
+    {
+        var half = WideSpread.InitialHalf(rightHalf);
+        return this.ZoomToRect(new Rect(half.X, half.Y, half.Width, half.Height), animated, durationMs);
+    }
+
+    /// <summary>
+    /// Steps horizontally across a zoomed image when more content lies in the requested direction. Returns true if it stepped,
+    /// or false if the viewport is already at that edge (or shows the full width), meaning the caller should turn the page.
+    /// </summary>
+    public bool TryStepHorizontal(bool forward, bool animated = true, uint durationMs = 280)
+    {
+        var visible = _geometry.VisibleRect(_state);
+        if (!WideSpread.TryStep(visible, forward, out var target))
+        {
+            return false;
+        }
+
+        _ = this.ZoomToRect(new Rect(target.X, target.Y, target.Width, target.Height), animated, durationMs);
+        return true;
+    }
+
     /// <summary>The part of the image in view, 0 to 1 across the image. Chunk 15 uses this to know which panel is showing.</summary>
     public Rect VisibleRect
     {
@@ -166,6 +197,9 @@ public partial class ZoomPanView : ContentView, IZoomGestureHost
             return new Rect(visible.X, visible.Y, visible.Width, visible.Height);
         }
     }
+
+    /// <summary>The part of the image in view as a <see cref="ZoomRect"/>.</summary>
+    public ZoomRect VisibleZoomRect => _geometry.VisibleRect(_state);
 
     protected override void OnPropertyChanged(string propertyName = null)
     {
@@ -266,6 +300,8 @@ public partial class ZoomPanView : ContentView, IZoomGestureHost
         {
             _gestures?.OnZoomChanged(isZoomed);
         }
+
+        this.ViewportChanged?.Invoke(this, _geometry.VisibleRect(state));
     }
 
     private Task<bool> MoveTo(ZoomState target, bool animated, uint durationMs)
@@ -305,17 +341,26 @@ public partial class ZoomPanView : ContentView, IZoomGestureHost
     void IZoomGestureHost.GestureStarted()
     {
         this.CancelAnimation();
+        _pannedThisGesture = false;
         if (_drag.Cancel())
         {
             this.RaiseDragged(ZoomDragPhase.Cancelled, 0);
         }
 
         _drag.Begin();
+        this.UserInteractionStarted?.Invoke(this, EventArgs.Empty);
     }
 
     void IZoomGestureHost.Drag(double dx, double dy)
     {
-        if (!this.IsDragNavigationEnabled || this.IsZoomed)
+        if (!this.IsDragNavigationEnabled)
+        {
+            return;
+        }
+
+        // While zoomed, let the user pan freely inside the image; only hand off to the pager when a fresh drag starts at an
+        // edge pushing past it (matching how CarouselView hands off at horizontal bounds).
+        if (this.IsZoomed && !_drag.IsDragging && (_pannedThisGesture || ((IZoomGestureHost)this).CanPanHorizontally(dx)))
         {
             return;
         }
@@ -352,7 +397,21 @@ public partial class ZoomPanView : ContentView, IZoomGestureHost
     void IZoomGestureHost.Pinch(double factor, Point previousFocus, Point focus) =>
         this.ApplyState(_geometry.Pinch(_state, factor, new ZoomPoint(previousFocus.X, previousFocus.Y), new ZoomPoint(focus.X, focus.Y)));
 
-    void IZoomGestureHost.Pan(double dx, double dy) => this.ApplyState(_geometry.Pan(_state, dx, dy));
+    void IZoomGestureHost.Pan(double dx, double dy)
+    {
+        if (_drag.IsDragging)
+        {
+            return;
+        }
+
+        var next = _geometry.Pan(_state, dx, dy);
+        if (Math.Abs(next.TranslationX - _state.TranslationX) > 0.5 || Math.Abs(next.TranslationY - _state.TranslationY) > 0.5)
+        {
+            _pannedThisGesture = true;
+        }
+
+        this.ApplyState(next);
+    }
 
     void IZoomGestureHost.Tap(Point point) => _taps.Tap(new ZoomPoint(point.X, point.Y));
 

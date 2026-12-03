@@ -129,7 +129,15 @@ public partial class BookPage : ContentPage
 
     private void OnPageTapped(object sender, ZoomTappedEventArgs e)
     {
-		var command = GetTapArea(e.Position, (View)sender) switch
+		var area = GetTapArea(e.Position, (View)sender);
+		if (area is TapArea.Left or TapArea.Right
+			&& sender is ReaderPageView pageView
+			&& pageView.TryStepSpread(forward: area == TapArea.Right))
+		{
+			return;
+		}
+
+		var command = area switch
 		{
 			TapArea.Left => this.ViewModel.PreviousPageCommand,
 			TapArea.Right => this.ViewModel.NextPageCommand,
@@ -320,6 +328,8 @@ public sealed partial class BookPageViewModel(IShortBoxReaderClientFactory clien
 		}
 
 		var current = Math.Clamp(this.PageNumber, 0, pages.Count - 1);
+		pages[current].EnteredFromEnd = _lastVisitedPage is int previous && current < previous;
+		_lastVisitedPage = current;
 		var live = PagerWindow.Live(current, pages.Count);
 		foreach (var index in live)
 		{
@@ -410,7 +420,9 @@ public sealed partial class BookPageViewModel(IShortBoxReaderClientFactory clien
 
 			this.SetTitle();
 			_livePages = [];
-			this.Pages = [.. Enumerable.Range(0, info.PageCount).Select(i => new ReaderPage(_provider, this.BookId, i))];
+			_lastVisitedPage = null;
+			var spreadOptions = settings.GetSpreadOptions();
+			this.Pages = [.. Enumerable.Range(0, info.PageCount).Select(i => new ReaderPage(_provider, this.BookId, i, spreadOptions))];
 			this.IsReady = true;
 			this.IsLoading = false;
 		}
@@ -455,6 +467,7 @@ public sealed partial class BookPageViewModel(IShortBoxReaderClientFactory clien
 
 	private CancellationTokenSource _currentLoad;
 	private int? _preparedPageCount;
+	private int? _lastVisitedPage;
 	private bool _loadingBook;
 	private HashSet<int> _livePages = [];
 

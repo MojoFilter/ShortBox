@@ -11,10 +11,15 @@
                            IsSwipeNavigationEnabled="False"
                            Tapped="OnZoomTapped"
                            Dragged="OnZoomDragged"
-                           NavigationRequested="OnZoomNavigationRequested">
+                           NavigationRequested="OnZoomNavigationRequested"
+                           ViewportChanged="OnViewportChanged"
+                           UserInteractionStarted="OnUserInteractionStarted">
             <Image Source="{Binding Source}"
                    Aspect="AspectFit" />
         </local:ZoomPanView>
+        <GraphicsView x:Name="spreadIndicator"
+                      InputTransparent="True"
+                      IsVisible="False" />
         <local:LoadStateView IsLoading="{Binding IsLoading}"
                              LoadingText="{Binding LoadingText}"
                              ErrorText="{Binding ErrorText}"
